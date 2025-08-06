@@ -307,7 +307,18 @@ func (c *StorageController) DeleteFolder(ctx echo.Context) error {
 		})
 	}
 
-	err := c.Svc.DeleteFolder(folderID)
+	deleteFolderId := ctx.QueryParam("folder_id")
+
+	if deleteFolderId == "" {
+		ctx.Logger().Error("Error:", "Folder id is required")
+		return ctx.JSON(http.StatusBadRequest, dtos.Response{
+			Data:    nil,
+			Message: "Failed to delete folder",
+			Error:   "Folder id is required",
+		})
+	}
+
+	err := c.Svc.DeleteFolder(folderID, deleteFolderId)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, dtos.Response{
 			Data:    nil,

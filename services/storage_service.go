@@ -254,8 +254,34 @@ func (s *StorageService) UpdateFolder(id string, title string) error {
 	return s.adapter.UpdateFolder(id, title)
 }
 
-func (s *StorageService) DeleteFolder(id string) error {
-	return s.adapter.DeleteFolder(id)
+func (s *StorageService) DeleteFolder(folderId string, deleteFolderId string) error {
+	folders, err := s.ListFolders(folderId)
+	if err != nil {
+		return err
+	}
+
+	var folderExists func(targetID string, folders []models.FolderTree) bool
+	folderExists = func(targetID string, folders []models.FolderTree) bool {
+		for _, folder := range folders {
+			if folder.ID == targetID {
+				return true
+			}
+			if folderExists(targetID, folder.Children) {
+				return true
+			}
+		}
+		return false
+	}
+
+	if !folderExists(folderId, folders) {
+		return fmt.Errorf("unauthorized or folder not found: %s", folderId)
+	}
+
+	if err := s.adapter.DeleteFolder(folderId); err != nil {
+		return fmt.Errorf("failed to delete folder %s: %w", folderId, err)
+	}
+
+	return nil
 }
 
 // resources
